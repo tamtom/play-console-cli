@@ -629,7 +629,16 @@
   "purchases subscriptions revoke": {
     "class": "offline"
   },
+  "purchases subscriptionsv2 activate-offer-targeting": {
+    "class": "offline"
+  },
   "purchases subscriptionsv2 cancel": {
+    "class": "offline"
+  },
+  "purchases subscriptionsv2 cancel-plan-transition": {
+    "class": "offline"
+  },
+  "purchases subscriptionsv2 deactivate-offer-targeting": {
     "class": "offline"
   },
   "purchases subscriptionsv2 defer": {
@@ -639,6 +648,9 @@
     "class": "offline"
   },
   "purchases subscriptionsv2 revoke": {
+    "class": "offline"
+  },
+  "purchases subscriptionsv2 schedule-plan-transition": {
     "class": "offline"
   },
   "purchases voided list": {

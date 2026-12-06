@@ -10,6 +10,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Four new commands for the purchases.subscriptionsv2 methods that Google
+  added to the Android Publisher API:
+  - `gplay purchases subscriptionsv2 activate-offer-targeting` and
+    `deactivate-offer-targeting` turn targeting for a discounted offer on
+    and off for a subscription purchase.
+  - `gplay purchases subscriptionsv2 schedule-plan-transition` schedules a
+    move to a different plan at the first renewal on or after
+    `--earliest-time`. A `definite` transition cannot be canceled, so it
+    needs `--confirm`.
+  - `gplay purchases subscriptionsv2 cancel-plan-transition` cancels a
+    `tentative` transition.
+- The API manifest, the embedded schema, and `docs/api/discovery.json` now
+  have the current Google revisions: 222 methods and 584 types.
+
+### Changed
+
+- The modules go to the latest versions, for example
+  `google.golang.org/api` v0.317.0 and `golang.org/x/net` v0.63.0.
+
 ### Fixed
 
 - `gplay android signing verify` gives the correct result for `.aab` files

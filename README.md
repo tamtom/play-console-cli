@@ -128,9 +128,9 @@ gplay reviews list --package com.example.app | jq '.reviews[0]'
 
 ## Highlights
 
-- **Current official API coverage** — the reviewed manifest tracks 218 methods across eight Play-specific discovery APIs, plus the two Cloud Storage methods needed for reports. All 145 current Android Publisher methods have a CLI path; specialized third-party-store and enterprise-KMS commands are explicitly scope-gated.
+- **Current official API coverage** — the reviewed manifest tracks 222 methods across eight Play-specific discovery APIs, plus the two Cloud Storage methods needed for reports. All 149 current Android Publisher methods have a CLI path; specialized third-party-store and enterprise-KMS commands are explicitly scope-gated.
 - **Explicit safety boundary** — `gplay capabilities` distinguishes official, manual, and unsupported workflows; `gplay bootstrap plan` prepares initial app setup without logging in, contacting Google, or changing an account.
-- **Agent-native discovery** — `gplay search` ranks commands, examples, flags, and canonical intents locally; `gplay schema` embeds all 218 reviewed endpoints and 568 official request/response definitions with no credentials or network access.
+- **Agent-native discovery** — `gplay search` ranks commands, examples, flags, and canonical intents locally; `gplay schema` embeds all 222 reviewed endpoints and 584 official request/response definitions with no credentials or network access.
 - **Resilient one-shot workflows** — workflow steps support opt-in bounded retries and per-attempt timeouts, persist structured attempt diagnostics, fingerprint definitions, and refuse ambiguous or changed-definition resumes.
 - **Local weekly/daily insights** — compare installs, uninstalls, crashes, ANRs, and store-listing conversion from official Google Play CSV exports; UTF-8/UTF-16 are supported and missing metrics remain explicitly unavailable.
 - **Managed Google Play** — publish private (custom) apps to specific organizations with `gplay custom-apps create`, straight from the terminal.

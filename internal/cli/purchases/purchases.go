@@ -410,6 +410,10 @@ fields can be used without waiting for CLI-specific flags.`,
 			SubscriptionsV2CancelCommand(),
 			SubscriptionsV2DeferCommand(),
 			SubscriptionsV2RevokeCommand(),
+			SubscriptionsV2ActivateOfferTargetingCommand(),
+			SubscriptionsV2DeactivateOfferTargetingCommand(),
+			SubscriptionsV2SchedulePlanTransitionCommand(),
+			SubscriptionsV2CancelPlanTransitionCommand(),
 		},
 		Exec: func(ctx context.Context, args []string) error {
 			if len(args) == 0 {

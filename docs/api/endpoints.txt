@@ -127,10 +127,14 @@ GET    androidpublisher/v3/applications/{packageName}/purchases/productsv2/token
 POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptions/{subscriptionId}/tokens/{token}:acknowledge purchases.subscriptions.acknowledge
 POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptions/{subscriptionId}/tokens/{token}:cancel purchases.subscriptions.cancel
 POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptions/{subscriptionId}/tokens/{token}:defer purchases.subscriptions.defer
+POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{purchaseToken}:activateOfferTargeting purchases.subscriptionsv2.activateoffertargeting
 POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:cancel purchases.subscriptionsv2.cancel
+POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:cancelPlanTransition purchases.subscriptionsv2.cancelplantransition
+POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{purchaseToken}:deactivateOfferTargeting purchases.subscriptionsv2.deactivateoffertargeting
 POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:defer purchases.subscriptionsv2.defer
 GET    androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token} purchases.subscriptionsv2.get
 POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:revoke purchases.subscriptionsv2.revoke
+POST   androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:schedulePlanTransition purchases.subscriptionsv2.scheduleplantransition
 GET    androidpublisher/v3/applications/{packageName}/purchases/voidedpurchases purchases.voidedpurchases.list
 GET    androidpublisher/v3/applications/{packageName}/reviews/{reviewId} reviews.get
 GET    androidpublisher/v3/applications/{packageName}/reviews       reviews.list

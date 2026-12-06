@@ -1,12 +1,12 @@
 # Official Google Play API coverage
 
-The reviewed discovery manifest covers 218 methods across eight Play-specific
+The reviewed discovery manifest covers 222 methods across eight Play-specific
 Google APIs. Cloud Storage is intentionally limited to object listing/download
 for Play financial and statistics reports.
 
 | API | Methods | Gplay coverage |
 |---|---:|---|
-| Android Publisher v3 | 145 | All methods; third-party-store and enterprise-KMS methods are scope-gated |
+| Android Publisher v3 | 149 | All methods; third-party-store and enterprise-KMS methods are scope-gated |
 | Play Developer Reporting v1beta1 | 25 | All methods through typed commands or `vitals metric-sets` |
 | Checks v1alpha | 15 | All methods, including repository scans |
 | Games Configuration | 10 | All methods |
@@ -20,7 +20,7 @@ official discovery documents. A credential-free scheduled workflow runs the
 same check weekly. After reviewing a legitimate API change and updating the
 implementation/tests, run `make update-api-manifest`.
 
-`gplay schema` embeds the complete reviewed surface: all 218 endpoints and 568
+`gplay schema` embeds the complete reviewed surface: all 222 endpoints and 584
 request/response type definitions. It can inspect method IDs, HTTP paths,
 parameters, OAuth scopes, media upload paths, and Google's unmodified nested
 type definitions without credentials or network access. `make
