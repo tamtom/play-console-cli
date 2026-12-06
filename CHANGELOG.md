@@ -10,6 +10,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `gplay android signing verify` gives the correct result for `.aab` files
+  (#316). An unsigned bundle or a bundle with unsigned entries now fails.
+  A bundle signed with a self-signed upload key now passes. The output
+  shows `signer_owner` and `signer_sha256`, so you can compare them with
+  the upload certificate in Play Console.
+- `gplay vitals crashes query` and `gplay vitals performance` no longer
+  fail with 400 when you do not give `--from` and `--to` (#307). Without
+  `--to`, the window ends at the latest day with data. Without `--from`,
+  the window starts 30 days before the end. A `--to` after the latest day
+  with data is clamped, and a warning goes to stderr.
+- `gplay users list` sends `pageSize=-1`. Play rejects all other values
+  with "Pagination is not currently available".
+- `gplay sync plan` no longer fails with 404 for a locale that has no
+  listing on Play yet. The plan creates the listing and uploads its images.
+- `gplay images plan`, `gplay images sync`, and the `gplay sync` commands
+  skip `promoGraphic.png`. The Android Publisher API removed the
+  `promoGraphic` image type and rejects it with 400.
+- `gplay release` rejects positional arguments. Before, `gplay release
+  status` gave the wrong error "either --bundle or --apk is required".
+- Known Play API errors now show a hint for the real cause. Examples are
+  an unsigned bundle (403), release notes that are too long (403), an edit
+  that is closed, and the wrong `--changes-not-sent-for-review` value.
+  Before, the hint for a 403 always said that the service account has no
+  permission.
+
 ## [1.0.2] - 2026-10-22
 
 ### Security

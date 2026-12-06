@@ -23,6 +23,10 @@ type signingResult struct {
 	Artifact localArtifact `json:"artifact"`
 	Verified bool          `json:"verified"`
 	Details  string        `json:"details,omitempty"`
+	// SignerOwner and SignerSHA256 identify the AAB signer, so callers can
+	// compare them with the upload certificate in Play Console.
+	SignerOwner  string `json:"signer_owner,omitempty"`
+	SignerSHA256 string `json:"signer_sha256,omitempty"`
 }
 
 // SigningCommand returns local signing inspection commands.
@@ -80,8 +84,10 @@ func verifySignature(ctx context.Context, path string) (signingResult, error) {
 		toolName = "apksigner"
 		args = []string{"verify", "--verbose", "--print-certs", artifact.Path}
 	case ".aab":
+		// Do not use -strict. Upload keys are self-signed, and -strict makes
+		// a self-signed chain an error (exit 4) for every valid upload.
 		toolName = "jarsigner"
-		args = []string{"-verify", "-strict", "-certs", artifact.Path}
+		args = append(englishJavaOutput(), "-verify", artifact.Path)
 	default:
 		return signingResult{}, fmt.Errorf("--file must end in .aab or .apk")
 	}
@@ -102,10 +108,65 @@ func verifySignature(ctx context.Context, path string) (signingResult, error) {
 	if err != nil {
 		return signingResult{}, fmt.Errorf("%s verification failed: %w: %s", toolName, err, diagnostic(stdout.String()+"\n"+stderr.String()))
 	}
+	combined := stdout.String() + "\n" + stderr.String()
+	if extension == ".aab" {
+		// jarsigner exits 0 for an unsigned jar, so read its output.
+		if err := checkJarsignerOutput(combined); err != nil {
+			return signingResult{}, err
+		}
+		result.SignerOwner, result.SignerSHA256 = jarSigner(ctx, artifact.Path)
+	}
 	result.Mode = "verified"
 	result.Verified = true
-	result.Details = diagnostic(stdout.String() + "\n" + stderr.String())
+	result.Details = diagnostic(combined)
 	return result, nil
+}
+
+// englishJavaOutput forces English output, because the checks read the
+// text. A localized JDK prints "JAR verifiziert." and "Eigentümer:".
+// A later -J option overrides JAVA_TOOL_OPTIONS.
+func englishJavaOutput() []string {
+	return []string{"-J-Duser.language=en", "-J-Duser.country=US"}
+}
+
+func checkJarsignerOutput(output string) error {
+	switch {
+	case strings.Contains(output, "jar is unsigned"):
+		return fmt.Errorf("the bundle is not signed: %s; sign it with the upload key before upload (Play rejects unsigned bundles with 403 \"All uploaded bundles must be signed\")", diagnostic(output))
+	case strings.Contains(output, "unsigned entries"):
+		return fmt.Errorf("the bundle contains unsigned entries: %s; sign the final bundle again after all changes", diagnostic(output))
+	case !strings.Contains(output, "jar verified"):
+		return fmt.Errorf("jarsigner did not verify the bundle: %s", diagnostic(output))
+	}
+	return nil
+}
+
+// jarSigner reads the first signer certificate with keytool. It is best
+// effort: a missing keytool does not fail the verification.
+func jarSigner(ctx context.Context, path string) (owner, sha256 string) {
+	tool, err := resolvedExecutable("keytool")
+	if err != nil {
+		return "", ""
+	}
+	var stdout, stderr bytes.Buffer
+	execCtx, cancel := shared.ContextWithTimeout(ctx, nil)
+	defer cancel()
+	err = localexec.RunnerFrom(ctx).Run(execCtx, localexec.Request{
+		Executable: tool, Args: append(englishJavaOutput(), "-printcert", "-jarfile", path), Stdout: &stdout, Stderr: &stderr,
+	})
+	if err != nil {
+		return "", ""
+	}
+	for _, line := range strings.Split(stdout.String(), "\n") {
+		line = strings.TrimSpace(line)
+		if value, ok := strings.CutPrefix(line, "Owner:"); ok && owner == "" {
+			owner = strings.TrimSpace(value)
+		}
+		if value, ok := strings.CutPrefix(line, "SHA256:"); ok && sha256 == "" {
+			sha256 = strings.TrimSpace(value)
+		}
+	}
+	return owner, sha256
 }
 
 var environmentNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)

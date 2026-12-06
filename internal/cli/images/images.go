@@ -31,7 +31,6 @@ Valid --type values:
   icon                     App icon (512x512 PNG)
   featureGraphic           Feature graphic (1024x500)
   tvBanner                 TV banner (1280x720)
-  promoGraphic             Promotional graphic
 
 Images must be PNG or JPEG. Max file size: 15MB.`,
 		FlagSet:   fs,

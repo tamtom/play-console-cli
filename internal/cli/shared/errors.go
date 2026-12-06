@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"google.golang.org/api/googleapi"
+
+	"github.com/tamtom/play-console-cli/internal/cli/shared/errfmt"
 )
 
 // ActionableError adds context and an optional hint to an error.
@@ -108,6 +110,13 @@ func hintForGoogleAPIError(err error) (string, string) {
 	var gerr *googleapi.Error
 	if !errors.As(err, &gerr) {
 		return "", ""
+	}
+	if hint, category, ok := errfmt.SpecificHint(err); ok {
+		kind := "validation"
+		if category == errfmt.CategoryNotFound {
+			kind = "not_found"
+		}
+		return hint, kind
 	}
 	switch gerr.Code {
 	case http.StatusUnauthorized:

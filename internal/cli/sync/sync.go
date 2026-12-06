@@ -32,7 +32,6 @@ const (
 	wearScreenshotsDir  = "wearScreenshots"
 	featureGraphicFile  = "featureGraphic.png"
 	iconFile            = "icon.png"
-	promoGraphicFile    = "promoGraphic.png"
 	tvBannerFile        = "tvBanner.png"
 )
 
@@ -62,7 +61,6 @@ Directory structure (FastLane format):
         wearScreenshots/
         featureGraphic.png
         icon.png
-        promoGraphic.png
         tvBanner.png
     de-DE/
       ...`,
@@ -366,7 +364,6 @@ func ExportImagesCommand() *ffcli.Command {
 				"featureGraphic",
 				"icon",
 				"phoneScreenshots",
-				"promoGraphic",
 				"sevenInchScreenshots",
 				"tenInchScreenshots",
 				"tvBanner",
@@ -491,7 +488,6 @@ func ImportImagesCommand() *ffcli.Command {
 			singleImageMappings := map[string]string{
 				featureGraphicFile: "featureGraphic",
 				iconFile:           "icon",
-				promoGraphicFile:   "promoGraphic",
 				tvBannerFile:       "tvBanner",
 			}
 

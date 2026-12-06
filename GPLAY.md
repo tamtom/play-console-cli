@@ -2332,7 +2332,7 @@ gplay users list --developer <id>
 |------|-------------|---------|
 | `--developer` | Developer ID (from Play Console URL) | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
-| `--page-size` | Page size | `100` |
+| `--page-size` | Page size (Play accepts only -1, which returns all users) | `-1` |
 | `--paginate` | Fetch all pages | `false` |
 | `--pretty` | Pretty-print JSON output | `false` |
 
@@ -2763,7 +2763,6 @@ Valid --type values:
   icon                     App icon (512x512 PNG)
   featureGraphic           Feature graphic (1024x500)
   tvBanner                 TV banner (1280x720)
-  promoGraphic             Promotional graphic
 
 Images must be PNG or JPEG. Max file size: 15MB.
 
@@ -2877,7 +2876,6 @@ Local directory layout:
     wearScreenshots/
     featureGraphic.png
     icon.png
-    promoGraphic.png
     tvBanner.png
 
 The plan is based on SHA-256 hashes and does not mutate remote state.
@@ -3660,7 +3658,6 @@ Directory structure (FastLane format):
         wearScreenshots/
         featureGraphic.png
         icon.png
-        promoGraphic.png
         tvBanner.png
     de-DE/
       ...
@@ -4128,6 +4125,9 @@ Query crash or ANR rate metrics from the Play Developer Reporting API.
 Use --type to select between crash rate and ANR rate metrics.
 Use --dimension to group results by versionCode, deviceModel, etc.
 Date range can be specified with --from and --to in ISO 8601 format.
+Both dates are inclusive. Without --to, the range ends at the latest day
+with data. Without --from, the range starts 30 days before the end. A --to
+after the latest day with data is clamped, with a warning on stderr.
 
 Note: This command uses the Play Developer Reporting API, which is
 separate from the Android Publisher API used by other commands.
@@ -4135,12 +4135,12 @@ separate from the Android Publisher API used by other commands.
 | Flag | Description | Default |
 |------|-------------|---------|
 | `--dimension` | Dimension to group by (versionCode, deviceModel, etc.) | `` |
-| `--from` | Start date (ISO 8601, e.g. 2025-01-01) | `` |
+| `--from` | Start date (YYYY-MM-DD, inclusive; default: 30 days before the end) | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--paginate` | Fetch all pages | `false` |
 | `--pretty` | Pretty-print JSON output | `false` |
-| `--to` | End date (ISO 8601, e.g. 2025-01-31) | `` |
+| `--to` | End date (YYYY-MM-DD, inclusive; default: the latest day with data) | `` |
 | `--type` | Metric type: crash (default) or anr | `crash` |
 
 ---
@@ -4205,12 +4205,12 @@ add a breakdown by API level, device model, or country.
 | Flag | Description | Default |
 |------|-------------|---------|
 | `--dimension` | Breakdown dimension (e.g. apiLevel, deviceModel, country) | `` |
-| `--from` | Start date (YYYY-MM-DD) | `` |
+| `--from` | Start date (YYYY-MM-DD, inclusive; default: 30 days before the end) | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--paginate` | Fetch all pages | `false` |
 | `--pretty` | Pretty-print JSON output | `false` |
-| `--to` | End date (YYYY-MM-DD) | `` |
+| `--to` | End date (YYYY-MM-DD, inclusive; default: the latest day with data) | `` |
 
 ---
 
@@ -4231,12 +4231,12 @@ device model, or country.
 | Flag | Description | Default |
 |------|-------------|---------|
 | `--dimension` | Breakdown dimension (e.g. apiLevel, deviceModel, country) | `` |
-| `--from` | Start date (YYYY-MM-DD) | `` |
+| `--from` | Start date (YYYY-MM-DD, inclusive; default: 30 days before the end) | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--paginate` | Fetch all pages | `false` |
 | `--pretty` | Pretty-print JSON output | `false` |
-| `--to` | End date (YYYY-MM-DD) | `` |
+| `--to` | End date (YYYY-MM-DD, inclusive; default: the latest day with data) | `` |
 
 ---
 
@@ -4257,12 +4257,12 @@ Use --dimension to break down results by API level, device model, or country.
 | Flag | Description | Default |
 |------|-------------|---------|
 | `--dimension` | Breakdown dimension (e.g. apiLevel, deviceModel, country) | `` |
-| `--from` | Start date (YYYY-MM-DD) | `` |
+| `--from` | Start date (YYYY-MM-DD, inclusive; default: 30 days before the end) | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--paginate` | Fetch all pages | `false` |
 | `--pretty` | Pretty-print JSON output | `false` |
-| `--to` | End date (YYYY-MM-DD) | `` |
+| `--to` | End date (YYYY-MM-DD, inclusive; default: the latest day with data) | `` |
 | `--type` | Battery metric type: wakeup or wakelock | `` |
 
 ---

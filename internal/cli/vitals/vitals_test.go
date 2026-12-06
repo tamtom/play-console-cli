@@ -305,10 +305,23 @@ func TestAnomaliesHelpOutput(t *testing.T) {
 	}
 }
 
+// mockFreshnessEnd is the exclusive end of the daily data that the mock
+// reports for every metric set (GET apps/<pkg>/<set>).
+var mockFreshnessEnd = "2099-01-01"
+
 func installMockVitalsReportingService(t *testing.T, handler http.HandlerFunc) {
 	t.Helper()
 
-	server := httptest.NewServer(handler)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "MetricSet") {
+			var y, m, d int
+			_, _ = fmt.Sscanf(mockFreshnessEnd, "%d-%d-%d", &y, &m, &d)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = fmt.Fprintf(w, `{"name":%q,"freshnessInfo":{"freshnesses":[{"aggregationPeriod":"DAILY","latestEndTime":{"year":%d,"month":%d,"day":%d}}]}}`, strings.TrimPrefix(r.URL.Path, "/v1beta1/"), y, m, d)
+			return
+		}
+		handler(w, r)
+	}))
 	t.Cleanup(server.Close)
 
 	original := newReportingService
@@ -396,5 +409,33 @@ func TestCrashesUnknownSubcommand(t *testing.T) {
 	err := cmd.Exec(context.Background(), []string{"unknown"})
 	if !errors.Is(err, flag.ErrHelp) {
 		t.Errorf("expected flag.ErrHelp for unknown subcommand, got %v", err)
+	}
+}
+
+func TestCrashesQueryWithoutDatesSendsADailyWindowThatEndsAtTheFreshness(t *testing.T) {
+	original := mockFreshnessEnd
+	mockFreshnessEnd = "2026-10-17"
+	t.Cleanup(func() { mockFreshnessEnd = original })
+	var gotBody map[string]interface{}
+	installMockVitalsReportingService(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"rows":[]}`)
+	})
+
+	cmd := CrashesQueryCommand()
+	_ = cmd.FlagSet.Parse([]string{"--package", "com.example.app", "--type", "anr"})
+	if _, err := captureVitalsStdout(func() error { return cmd.Exec(context.Background(), nil) }); err != nil {
+		t.Fatalf("expected no error, got: %v", err)
+	}
+	timeline, ok := gotBody["timelineSpec"].(map[string]interface{})
+	if !ok || timeline["aggregationPeriod"] != "DAILY" {
+		t.Fatalf("expected a DAILY timelineSpec, got %#v", gotBody["timelineSpec"])
+	}
+	if got := timelineDate(timeline["startTime"]); got != "2026-9-17" {
+		t.Fatalf("startTime = %s", got)
+	}
+	if got := timelineDate(timeline["endTime"]); got != "2026-10-17" {
+		t.Fatalf("endTime = %s", got)
 	}
 }

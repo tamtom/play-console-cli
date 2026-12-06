@@ -124,3 +124,18 @@ func TestSandboxWorkflow_ErrorBehavior(t *testing.T) {
 		}
 	})
 }
+
+func TestSandboxWorkflow_UsersListSendsTheOnlyPageSizePlayAccepts(t *testing.T) {
+	cmdtest.Build(t)
+	startSandbox(t)
+
+	for _, args := range [][]string{
+		{"users", "list", "--developer", "123"},
+		{"users", "list", "--developer", "123", "--paginate"},
+	} {
+		r := cmdtest.Run(t, args...)
+		if r.ExitCode != 0 || !strings.Contains(r.Stdout, "dev@example.com") {
+			t.Fatalf("%v: exit %d\nstdout: %s\nstderr: %s", args, r.ExitCode, r.Stdout, r.Stderr)
+		}
+	}
+}

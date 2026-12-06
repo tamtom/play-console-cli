@@ -18,6 +18,7 @@ import (
 	"github.com/tamtom/play-console-cli/internal/cli/shared"
 	"github.com/tamtom/play-console-cli/internal/playclient"
 	"github.com/tamtom/play-console-cli/internal/reportingclient"
+	"github.com/tamtom/play-console-cli/internal/vitalswindow"
 )
 
 const (
@@ -583,7 +584,7 @@ func vitalsWindow(ctx context.Context, svc *reportingclient.Service, pkg string,
 	end := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	renderingAvailable := true
 	for _, set := range vitalsMetricSets {
-		info, err := metricSetFreshness(ctx, svc.API.Vitals, pkg, set)
+		info, err := vitalswindow.Freshness(ctx, svc.API.Vitals, pkg, set)
 		if set == "slowRenderingRateMetricSet" && isForbidden(err) {
 			renderingAvailable = false
 			continue
@@ -591,7 +592,7 @@ func vitalsWindow(ctx context.Context, svc *reportingclient.Service, pkg string,
 		if err != nil {
 			return TimeWindow{}, false, fmt.Errorf("status vitals freshness query failed: %w", err)
 		}
-		if latest, ok := latestDailyEnd(info); ok && latest.Before(end) {
+		if latest, ok := vitalswindow.LatestDailyEnd(info); ok && latest.Before(end) {
 			end = latest
 		}
 	}
@@ -600,53 +601,6 @@ func vitalsWindow(ctx context.Context, svc *reportingclient.Service, pkg string,
 		Start: start.Format("2006-01-02"),
 		End:   end.Format("2006-01-02"),
 	}, renderingAvailable, nil
-}
-
-func metricSetFreshness(ctx context.Context, vitals *playdeveloperreporting.VitalsService, pkg, set string) (*playdeveloperreporting.GooglePlayDeveloperReportingV1beta1FreshnessInfo, error) {
-	name := metricSetName(pkg, set)
-	switch set {
-	case "slowStartRateMetricSet":
-		resp, err := vitals.Slowstartrate.Get(name).Context(ctx).Do()
-		if err != nil {
-			return nil, err
-		}
-		return resp.FreshnessInfo, nil
-	case "slowRenderingRateMetricSet":
-		resp, err := vitals.Slowrenderingrate.Get(name).Context(ctx).Do()
-		if err != nil {
-			return nil, err
-		}
-		return resp.FreshnessInfo, nil
-	case "excessiveWakeupRateMetricSet":
-		resp, err := vitals.Excessivewakeuprate.Get(name).Context(ctx).Do()
-		if err != nil {
-			return nil, err
-		}
-		return resp.FreshnessInfo, nil
-	case "stuckBackgroundWakelockRateMetricSet":
-		resp, err := vitals.Stuckbackgroundwakelockrate.Get(name).Context(ctx).Do()
-		if err != nil {
-			return nil, err
-		}
-		return resp.FreshnessInfo, nil
-	default:
-		return nil, fmt.Errorf("unsupported metric set %s", name)
-	}
-}
-
-// latestDailyEnd returns the exclusive end date of the available daily data.
-func latestDailyEnd(info *playdeveloperreporting.GooglePlayDeveloperReportingV1beta1FreshnessInfo) (time.Time, bool) {
-	if info == nil {
-		return time.Time{}, false
-	}
-	for _, freshness := range info.Freshnesses {
-		if freshness == nil || freshness.AggregationPeriod != "DAILY" || freshness.LatestEndTime == nil {
-			continue
-		}
-		end := freshness.LatestEndTime
-		return time.Date(int(end.Year), time.Month(end.Month), int(end.Day), 0, 0, 0, 0, time.UTC), true
-	}
-	return time.Time{}, false
 }
 
 func (w TimeWindow) timelineSpec() *playdeveloperreporting.GooglePlayDeveloperReportingV1beta1TimelineSpec {

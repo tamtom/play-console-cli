@@ -15,8 +15,8 @@ import (
 func BatteryCommand() *ffcli.Command {
 	fs := flag.NewFlagSet("performance battery", flag.ExitOnError)
 	packageName := fs.String("package", "", "Package name (applicationId)")
-	from := fs.String("from", "", "Start date (YYYY-MM-DD)")
-	to := fs.String("to", "", "End date (YYYY-MM-DD)")
+	from := fs.String("from", "", "Start date (YYYY-MM-DD, inclusive; default: 30 days before the end)")
+	to := fs.String("to", "", "End date (YYYY-MM-DD, inclusive; default: the latest day with data)")
 	dimension := fs.String("dimension", "", "Breakdown dimension (e.g. apiLevel, deviceModel, country)")
 	metricType := fs.String("type", "", "Battery metric type: wakeup or wakelock")
 	outputFlag := fs.String("output", "json", "Output format: json (default), table, markdown")
