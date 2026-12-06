@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
+### Security
+
+- The release binaries use Go 1.27.4.
+- **Source builds:** Go 1.27.4 or newer is necessary.
+
 ### Added
 
 - Four new commands for the purchases.subscriptionsv2 methods that Google
