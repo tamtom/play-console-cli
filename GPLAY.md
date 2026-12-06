@@ -278,6 +278,10 @@
 - [purchases subscriptionsv2 cancel](#purchases-subscriptionsv2-cancel)
 - [purchases subscriptionsv2 defer](#purchases-subscriptionsv2-defer)
 - [purchases subscriptionsv2 revoke](#purchases-subscriptionsv2-revoke)
+- [purchases subscriptionsv2 activate-offer-targeting](#purchases-subscriptionsv2-activate-offer-targeting)
+- [purchases subscriptionsv2 deactivate-offer-targeting](#purchases-subscriptionsv2-deactivate-offer-targeting)
+- [purchases subscriptionsv2 schedule-plan-transition](#purchases-subscriptionsv2-schedule-plan-transition)
+- [purchases subscriptionsv2 cancel-plan-transition](#purchases-subscriptionsv2-cancel-plan-transition)
 - [purchases voided](#purchases-voided)
 - [purchases voided list](#purchases-voided-list)
 - [external-transactions](#external-transactions)
@@ -6878,6 +6882,108 @@ JSON format:
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--pretty` | Pretty-print JSON output | `false` |
+| `--token` | Purchase token | `` |
+
+---
+
+## gplay purchases subscriptionsv2 activate-offer-targeting
+
+Activate targeting for an offer on a subscription purchase (v2 API).
+
+```
+gplay purchases subscriptionsv2 activate-offer-targeting --package <name> --token <token> --offer-id <id>
+```
+
+Activate targeting for a specific discounted offer of the base item of a
+subscription purchase. This calls purchases.subscriptionsv2.activateoffertargeting.
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--offer-id` | Discounted offer ID of the base item to target | `` |
+| `--output` | Output format: json (default), table, markdown | `json` |
+| `--package` | Package name (applicationId) | `` |
+| `--pretty` | Pretty-print JSON output | `false` |
+| `--token` | Purchase token | `` |
+
+---
+
+## gplay purchases subscriptionsv2 deactivate-offer-targeting
+
+Deactivate targeting for an offer on a subscription purchase (v2 API).
+
+```
+gplay purchases subscriptionsv2 deactivate-offer-targeting --package <name> --token <token> --offer-id <id>
+```
+
+Deactivate targeting for a specific discounted offer of the base item of a
+subscription purchase. This calls purchases.subscriptionsv2.deactivateoffertargeting.
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--offer-id` | Discounted offer ID of the base item to target | `` |
+| `--output` | Output format: json (default), table, markdown | `json` |
+| `--package` | Package name (applicationId) | `` |
+| `--pretty` | Pretty-print JSON output | `false` |
+| `--token` | Purchase token | `` |
+
+---
+
+## gplay purchases subscriptionsv2 schedule-plan-transition
+
+Schedule a plan transition for a subscription purchase (v2 API).
+
+```
+gplay purchases subscriptionsv2 schedule-plan-transition --package <name> --token <token> --product-id <id> --earliest-time <rfc3339> --mode tentative|definite [--etag <etag>] [--confirm]
+```
+
+Schedule a plan transition for a subscription purchase.
+
+The transition takes effect at the first renewal on or after --earliest-time.
+A tentative transition can be canceled with cancel-plan-transition. A definite
+transition cannot be canceled, so it needs --confirm.
+
+The response contains planTransitionDetails: the product, base plan, and offer
+that the subscription moves to.
+
+Example:
+  gplay purchases subscriptionsv2 schedule-plan-transition --package com.example.app \
+    --token <token> --product-id premium_plan --earliest-time 2027-01-15T00:00:00Z \
+    --mode tentative --etag <etag>
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--confirm` | Confirm a definite transition, which cannot be canceled | `false` |
+| `--earliest-time` | Earliest time the transition can take effect, RFC 3339 (for example 2027-01-15T00:00:00Z); it happens at the first renewal on or after this time | `` |
+| `--etag` | Optional etag from purchases subscriptionsv2 get; the call fails if the subscription changed | `` |
+| `--mode` | Transition mode: tentative (can be canceled) or definite (cannot be canceled; needs --confirm) | `` |
+| `--output` | Output format: json (default), table, markdown | `json` |
+| `--package` | Package name (applicationId) | `` |
+| `--pretty` | Pretty-print JSON output | `false` |
+| `--product-id` | Subscription product ID to schedule the transition for (for example premium_plan) | `` |
+| `--token` | Purchase token | `` |
+
+---
+
+## gplay purchases subscriptionsv2 cancel-plan-transition
+
+Cancel a pending plan transition for a subscription purchase (v2 API).
+
+```
+gplay purchases subscriptionsv2 cancel-plan-transition --package <name> --token <token> --product-id <id> [--etag <etag>]
+```
+
+Cancel a pending plan transition for a subscription purchase.
+
+Only a tentative transition can be canceled. The subscription itself stays
+active; this command does not cancel the subscription.
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--etag` | Optional etag from purchases subscriptionsv2 get; the call fails if the subscription changed | `` |
+| `--output` | Output format: json (default), table, markdown | `json` |
+| `--package` | Package name (applicationId) | `` |
+| `--pretty` | Pretty-print JSON output | `false` |
+| `--product-id` | Subscription product ID with the pending transition | `` |
 | `--token` | Purchase token | `` |
 
 ---

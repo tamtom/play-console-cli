@@ -5,7 +5,7 @@
       "methods": [
         "androiddeveloperidstatus.packages.packageRegistrationStatus.check"
       ],
-      "revision": "20261019",
+      "revision": "20261203",
       "version": "v1"
     },
     "androidpublisher": {
@@ -140,10 +140,14 @@
         "androidpublisher.purchases.subscriptions.acknowledge",
         "androidpublisher.purchases.subscriptions.cancel",
         "androidpublisher.purchases.subscriptions.defer",
+        "androidpublisher.purchases.subscriptionsv2.activateoffertargeting",
         "androidpublisher.purchases.subscriptionsv2.cancel",
+        "androidpublisher.purchases.subscriptionsv2.cancelplantransition",
+        "androidpublisher.purchases.subscriptionsv2.deactivateoffertargeting",
         "androidpublisher.purchases.subscriptionsv2.defer",
         "androidpublisher.purchases.subscriptionsv2.get",
         "androidpublisher.purchases.subscriptionsv2.revoke",
+        "androidpublisher.purchases.subscriptionsv2.scheduleplantransition",
         "androidpublisher.purchases.voidedpurchases.list",
         "androidpublisher.reviews.get",
         "androidpublisher.reviews.list",
@@ -157,7 +161,7 @@
         "androidpublisher.users.list",
         "androidpublisher.users.patch"
       ],
-      "revision": "20261021",
+      "revision": "20261203",
       "version": "v3"
     },
     "checks": {
@@ -179,7 +183,7 @@
         "checks.aisafety.classifyContent",
         "checks.media.upload"
       ],
-      "revision": "20261018",
+      "revision": "20261129",
       "version": "v1alpha"
     },
     "gamesconfiguration": {
@@ -196,7 +200,7 @@
         "gamesConfiguration.leaderboardConfigurations.list",
         "gamesConfiguration.leaderboardConfigurations.update"
       ],
-      "revision": "20261001",
+      "revision": "20261127",
       "version": "v1configuration"
     },
     "gamesmanagement": {
@@ -221,7 +225,7 @@
         "gamesManagement.scores.resetForAllPlayers",
         "gamesManagement.scores.resetMultipleForAllPlayers"
       ],
-      "revision": "20261001",
+      "revision": "20261127",
       "version": "v1management"
     },
     "playcustomapp": {
@@ -229,7 +233,7 @@
       "methods": [
         "playcustomapp.accounts.customApps.create"
       ],
-      "revision": "20261020",
+      "revision": "20261203",
       "version": "v1"
     },
     "playdeveloperreporting": {
@@ -261,7 +265,7 @@
         "playdeveloperreporting.vitals.stuckbackgroundwakelockrate.get",
         "playdeveloperreporting.vitals.stuckbackgroundwakelockrate.query"
       ],
-      "revision": "20261021",
+      "revision": "20261203",
       "version": "v1beta1"
     },
     "playintegrity": {
@@ -271,7 +275,7 @@
         "playintegrity.decodePcIntegrityToken",
         "playintegrity.deviceRecall.write"
       ],
-      "revision": "20261020",
+      "revision": "20261203",
       "version": "v1"
     }
   },
