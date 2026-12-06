@@ -524,3 +524,56 @@ func writeTestEdit(w http.ResponseWriter, r *http.Request) bool {
 	_, _ = w.Write([]byte(`{"id":"edit-1","expiryTimeSeconds":"4102444800"}`))
 	return true
 }
+
+func TestPlanCommandTreatsAMissingRemoteListingAsNoImages(t *testing.T) {
+	metadataDir := writeTestListing(t, "Current title")
+	imageDir := filepath.Join(metadataDir, "en-US", imagesDir, phoneScreenshotsDir)
+	if err := os.MkdirAll(imageDir, 0o755); err != nil {
+		t.Fatalf("mkdir images: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(imageDir, "01.png"), []byte("new-image"), 0o644); err != nil {
+		t.Fatalf("write image: %v", err)
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if writeTestEdit(w, r) {
+			return
+		}
+		if filepath.Base(r.URL.Path) == "listings" {
+			_, _ = w.Write([]byte(`{"listings":[]}`))
+			return
+		}
+		// Play answers 404 for the images of a locale that has no listing yet.
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error":{"code":404,"message":"Listing for language 'en-US' not found.","status":"NOT_FOUND"}}`))
+	}))
+	t.Cleanup(server.Close)
+	ctx := playclient.ContextWithServiceFactory(context.Background(), func(ctx context.Context) (*playclient.Service, error) {
+		return playclient.NewServiceWithClient(ctx, server.Client(), server.URL+"/")
+	})
+
+	planPath := filepath.Join(t.TempDir(), "plan.json")
+	command := PlanCommand()
+	if err := command.FlagSet.Parse([]string{"--package", "com.example.app", "--edit", "edit-1", "--dir", metadataDir, "--plan-file", planPath}); err != nil {
+		t.Fatalf("parse plan flags: %v", err)
+	}
+	if err := command.Exec(ctx, nil); err != nil {
+		t.Fatalf("create plan: %v", err)
+	}
+	data, err := os.ReadFile(planPath)
+	if err != nil {
+		t.Fatalf("read plan: %v", err)
+	}
+	var artifact syncPlan
+	if err := json.Unmarshal(data, &artifact); err != nil {
+		t.Fatalf("decode plan: %v", err)
+	}
+	kinds := map[string]int{}
+	for _, effect := range artifact.Effects {
+		kinds[effect.Kind]++
+	}
+	if kinds["listing.update"] != 1 || kinds["image.upload"] != 1 {
+		t.Fatalf("effects = %#v, want the new listing and its image upload", artifact.Effects)
+	}
+}

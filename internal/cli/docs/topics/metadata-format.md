@@ -79,7 +79,6 @@ metadata/
         1.png
       featureGraphic.png
       icon.png
-      promoGraphic.png
       tvBanner.png
 ```
 

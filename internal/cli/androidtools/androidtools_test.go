@@ -82,7 +82,9 @@ func TestVerifySignatureUsesDirectJarsignerInvocation(t *testing.T) {
 	}
 	var request localexec.Request
 	ctx := localexec.ContextWithRunner(context.Background(), localexec.RunnerFunc(func(_ context.Context, got localexec.Request) error {
-		request = got
+		if request.Executable == "" {
+			request = got
+		}
 		_, _ = io.WriteString(got.Stdout, "jar verified")
 		return nil
 	}))

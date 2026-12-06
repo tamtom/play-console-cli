@@ -15,6 +15,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/tamtom/play-console-cli/internal/cli/shared"
 	"github.com/tamtom/play-console-cli/internal/reportingclient"
 )
 
@@ -355,6 +356,7 @@ func TestRenderingCommand_Success(t *testing.T) {
 		})
 	})
 
+	setMockFreshness(t, "2026-10-17")
 	cmd := RenderingCommand()
 	if err := cmd.FlagSet.Parse([]string{
 		"--package", "com.example.app",
@@ -387,8 +389,10 @@ func TestRenderingCommand_Success(t *testing.T) {
 			"distinctUsers",
 		},
 		"countryCode",
-		"",
-		"",
+		// No --from and no --to: Play requires a timelineSpec, so the
+		// window is the 30 days that end at the freshness.
+		"2026-09-17",
+		"2026-10-17",
 	)
 	if !strings.Contains(stdout, "slowRenderingRate20Fps") {
 		t.Fatalf("expected output to include rendering response, got: %s", stdout)
@@ -401,10 +405,30 @@ type capturedRequest struct {
 	Body   map[string]interface{}
 }
 
+// mockFreshnessEnd is the exclusive end of the daily data that the mock
+// reports for every metric set (GET apps/<pkg>/<set>).
+var mockFreshnessEnd = "2099-01-01"
+
+func setMockFreshness(t *testing.T, end string) {
+	t.Helper()
+	original := mockFreshnessEnd
+	mockFreshnessEnd = end
+	t.Cleanup(func() { mockFreshnessEnd = original })
+}
+
 func installMockReportingService(t *testing.T, handler http.HandlerFunc) {
 	t.Helper()
 
-	server := httptest.NewServer(handler)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "MetricSet") {
+			var y, m, d int
+			_, _ = fmt.Sscanf(mockFreshnessEnd, "%d-%d-%d", &y, &m, &d)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = fmt.Fprintf(w, `{"name":%q,"freshnessInfo":{"freshnesses":[{"aggregationPeriod":"DAILY","latestEndTime":{"year":%d,"month":%d,"day":%d}}]}}`, strings.TrimPrefix(r.URL.Path, "/v1beta1/"), y, m, d)
+			return
+		}
+		handler(w, r)
+	}))
 	t.Cleanup(server.Close)
 
 	original := newReportingService
@@ -534,4 +558,32 @@ func contains(values []string, target string) bool {
 		}
 	}
 	return false
+}
+
+func TestStartupCommand_ToAtTheFreshnessDateIsClamped(t *testing.T) {
+	setMockFreshness(t, "2026-10-17")
+	var requests []capturedRequest
+	installMockReportingService(t, func(w http.ResponseWriter, r *http.Request) {
+		var decoded map[string]interface{}
+		_ = json.NewDecoder(r.Body).Decode(&decoded)
+		requests = append(requests, capturedRequest{Method: r.Method, Path: r.URL.Path, Body: decoded})
+		writeJSONResponse(t, w, map[string]interface{}{"rows": []interface{}{}})
+	})
+
+	cmd := StartupCommand()
+	if err := cmd.FlagSet.Parse([]string{"--package", "com.example.app", "--from", "2026-10-10", "--to", "2026-10-17"}); err != nil {
+		t.Fatal(err)
+	}
+	var stderr bytes.Buffer
+	ctx := shared.ContextWithIO(context.Background(), io.Discard, &stderr)
+	if _, err := captureOutput(func() error { return cmd.Exec(ctx, nil) }); err != nil {
+		t.Fatalf("expected no error, got: %v", err)
+	}
+	if len(requests) != 1 {
+		t.Fatalf("expected 1 query, got %d", len(requests))
+	}
+	assertRequestFields(t, requests[0].Body, startupMetrics, "", "2026-10-10", "2026-10-17")
+	if !strings.Contains(stderr.String(), "using --to 2026-10-16") {
+		t.Fatalf("expected a clamp warning on stderr, got: %q", stderr.String())
+	}
 }

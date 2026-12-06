@@ -38,22 +38,19 @@ func DetailsCommand() *ffcli.Command {
 func GetCommand() *ffcli.Command {
 	fs := flag.NewFlagSet("details get", flag.ExitOnError)
 	packageName := fs.String("package", "", "Package name (applicationId)")
-	editID := fs.String("edit", "", "Edit ID")
+	editID := fs.String("edit", "", "Edit ID (optional: without it, a temporary edit is opened, read, and deleted)")
 	outputFlag := fs.String("output", "json", "Output format: json (default), table, markdown")
 	pretty := fs.Bool("pretty", false, "Pretty-print JSON output")
 
 	return &ffcli.Command{
 		Name:       "get",
-		ShortUsage: "gplay details get --package <name> --edit <id>",
+		ShortUsage: "gplay details get --package <name> [--edit <id>]",
 		ShortHelp:  "Get app details for an edit.",
 		FlagSet:    fs,
 		UsageFunc:  shared.DefaultUsageFunc,
 		Exec: func(ctx context.Context, args []string) error {
 			if err := shared.ValidateOutputFlags(*outputFlag, *pretty); err != nil {
 				return err
-			}
-			if strings.TrimSpace(*editID) == "" {
-				return fmt.Errorf("--edit is required")
 			}
 			service, err := playclient.NewService(ctx)
 			if err != nil {
@@ -65,7 +62,12 @@ func GetCommand() *ffcli.Command {
 			}
 			ctx, cancel := shared.ContextWithTimeout(ctx, service.Cfg)
 			defer cancel()
-			resp, err := service.API.Edits.Details.Get(pkg, *editID).Context(ctx).Do()
+			edit, closeEdit, err := playclient.ReadOnlyEdit(ctx, service, pkg, *editID)
+			if err != nil {
+				return err
+			}
+			defer closeEdit()
+			resp, err := service.API.Edits.Details.Get(pkg, edit).Context(ctx).Do()
 			if err != nil {
 				return err
 			}

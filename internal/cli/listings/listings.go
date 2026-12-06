@@ -51,13 +51,13 @@ Listings are scoped to an edit. Create an edit first with gplay edits create.`,
 func ListCommand() *ffcli.Command {
 	fs := flag.NewFlagSet("listings list", flag.ExitOnError)
 	packageName := fs.String("package", "", "Package name (applicationId)")
-	editID := fs.String("edit", "", "Edit ID")
+	editID := fs.String("edit", "", "Edit ID (optional: without it, a temporary edit is opened, read, and deleted)")
 	outputFlag := fs.String("output", "json", "Output format: json (default), table, markdown")
 	pretty := fs.Bool("pretty", false, "Pretty-print JSON output")
 
 	return &ffcli.Command{
 		Name:       "list",
-		ShortUsage: "gplay listings list --package <name> --edit <id>",
+		ShortUsage: "gplay listings list --package <name> [--edit <id>]",
 		ShortHelp:  "List listings in an edit.",
 		FlagSet:    fs,
 		UsageFunc:  shared.DefaultUsageFunc,
@@ -73,14 +73,16 @@ func ListCommand() *ffcli.Command {
 			if strings.TrimSpace(pkg) == "" {
 				return fmt.Errorf("--package is required")
 			}
-			if strings.TrimSpace(*editID) == "" {
-				return fmt.Errorf("--edit is required")
-			}
 
 			ctx, cancel := shared.ContextWithTimeout(ctx, service.Cfg)
 			defer cancel()
+			edit, closeEdit, err := playclient.ReadOnlyEdit(ctx, service, pkg, *editID)
+			if err != nil {
+				return err
+			}
+			defer closeEdit()
 
-			call := service.API.Edits.Listings.List(pkg, *editID).Context(ctx)
+			call := service.API.Edits.Listings.List(pkg, edit).Context(ctx)
 			resp, err := call.Do()
 			if err != nil {
 				return err
@@ -94,14 +96,14 @@ func ListCommand() *ffcli.Command {
 func GetCommand() *ffcli.Command {
 	fs := flag.NewFlagSet("listings get", flag.ExitOnError)
 	packageName := fs.String("package", "", "Package name (applicationId)")
-	editID := fs.String("edit", "", "Edit ID")
+	editID := fs.String("edit", "", "Edit ID (optional: without it, a temporary edit is opened, read, and deleted)")
 	locale := fs.String("locale", "", "Locale (e.g. en-US)")
 	outputFlag := fs.String("output", "json", "Output format: json (default), table, markdown")
 	pretty := fs.Bool("pretty", false, "Pretty-print JSON output")
 
 	return &ffcli.Command{
 		Name:       "get",
-		ShortUsage: "gplay listings get --package <name> --edit <id> --locale <lang>",
+		ShortUsage: "gplay listings get --package <name> [--edit <id>] --locale <lang>",
 		ShortHelp:  "Get a listing.",
 		FlagSet:    fs,
 		UsageFunc:  shared.DefaultUsageFunc,
@@ -120,13 +122,15 @@ func GetCommand() *ffcli.Command {
 			if strings.TrimSpace(pkg) == "" {
 				return fmt.Errorf("--package is required")
 			}
-			if strings.TrimSpace(*editID) == "" {
-				return fmt.Errorf("--edit is required")
-			}
 
 			ctx, cancel := shared.ContextWithTimeout(ctx, service.Cfg)
 			defer cancel()
-			resp, err := service.API.Edits.Listings.Get(pkg, *editID, *locale).Context(ctx).Do()
+			edit, closeEdit, err := playclient.ReadOnlyEdit(ctx, service, pkg, *editID)
+			if err != nil {
+				return err
+			}
+			defer closeEdit()
+			resp, err := service.API.Edits.Listings.Get(pkg, edit, *locale).Context(ctx).Do()
 			if err != nil {
 				return err
 			}

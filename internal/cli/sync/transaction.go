@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -265,6 +266,11 @@ func createSyncPlan(ctx context.Context, packageName, editID, inputDir string) (
 		}
 		group := snapshot.Images[start:end]
 		response, listErr := service.API.Edits.Images.List(packageName, editID, group[0].Locale, group[0].ImageType).Context(ctx).Do()
+		if isNotFound(listErr) {
+			// Play answers 404 when the locale has no listing yet. The
+			// listing.update effect creates it before the image uploads.
+			response, listErr = &androidpublisher.ImagesListResponse{}, nil
+		}
 		if listErr != nil {
 			return nil, shared.WrapGoogleAPIError("list remote store images", listErr)
 		}
@@ -698,8 +704,9 @@ func scanLocaleImages(sourceRoot *rootfs.Root, locale string, snapshot *localSyn
 	singleImages := map[string]string{
 		featureGraphicFile: "featureGraphic",
 		iconFile:           "icon",
-		promoGraphicFile:   "promoGraphic",
-		tvBannerFile:       "tvBanner",
+		// promoGraphic is not an AppImageType in the Android Publisher API any
+		// more. Play rejects it with 400, so a local promoGraphic.png is skipped.
+		tvBannerFile: "tvBanner",
 	}
 	for _, entry := range entries {
 		if entry.Type()&os.ModeSymlink != 0 {
@@ -884,4 +891,9 @@ func RunTransaction(ctx context.Context, packageName, editID, inputDir, stateDir
 		return nil, err
 	}
 	return &RunResult{PlanFile: planPath, ReceiptFile: receiptPath, Receipt: receipt}, nil
+}
+
+func isNotFound(err error) bool {
+	var apiErr *googleapi.Error
+	return errors.As(err, &apiErr) && apiErr.Code == http.StatusNotFound
 }

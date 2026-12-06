@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -37,7 +38,17 @@ func (f *fakeMediaBackend) ListLocales(ctx context.Context, packageName, editID 
 	return append([]string(nil), f.locales...), nil
 }
 
+// apiImageTypes is the AppImageType enum of the Android Publisher API.
+// "promoGraphic" is not in it: Play rejects it with 400.
+var apiImageTypes = map[string]bool{
+	"phoneScreenshots": true, "sevenInchScreenshots": true, "tenInchScreenshots": true,
+	"tvScreenshots": true, "wearScreenshots": true, "icon": true, "featureGraphic": true, "tvBanner": true,
+}
+
 func (f *fakeMediaBackend) ListImages(ctx context.Context, packageName, editID, locale, imageType string) ([]remoteImage, error) {
+	if !apiImageTypes[imageType] {
+		return nil, fmt.Errorf("googleapi: Error 400: Invalid value at 'image_type', %q", imageType)
+	}
 	if f.images == nil {
 		return nil, nil
 	}
@@ -244,4 +255,28 @@ func sha256Hex(t *testing.T, data []byte) string {
 	t.Helper()
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
+}
+
+func TestBuildMediaPlan_SkipsTheRetiredPromoGraphic(t *testing.T) {
+	root := t.TempDir()
+	localeDir := filepath.Join(root, "en-US", "images")
+	if err := os.MkdirAll(localeDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"promoGraphic.png", "icon.png"} {
+		if err := os.WriteFile(filepath.Join(localeDir, name), []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	backend := &fakeMediaBackend{locales: []string{"en-US"}}
+	plan, err := buildMediaPlan(context.Background(), backend, "com.example.app", "edit-1", root, "")
+	if err != nil {
+		t.Fatalf("buildMediaPlan: %v", err)
+	}
+	if len(plan.Errors) != 0 {
+		t.Fatalf("plan errors = %v", plan.Errors)
+	}
+	if plan.Summary.Upload != 1 {
+		t.Fatalf("want only the icon upload, got %+v", plan.Summary)
+	}
 }

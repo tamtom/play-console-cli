@@ -42,23 +42,20 @@ func TestersCommand() *ffcli.Command {
 func GetCommand() *ffcli.Command {
 	fs := flag.NewFlagSet("testers get", flag.ExitOnError)
 	packageName := fs.String("package", "", "Package name (applicationId)")
-	editID := fs.String("edit", "", "Edit ID")
+	editID := fs.String("edit", "", "Edit ID (optional: without it, a temporary edit is opened, read, and deleted)")
 	track := fs.String("track", "", "Track name (e.g., internal, alpha, beta, or custom track name)")
 	outputFlag := fs.String("output", "json", "Output format: json (default), table, markdown")
 	pretty := fs.Bool("pretty", false, "Pretty-print JSON output")
 
 	return &ffcli.Command{
 		Name:       "get",
-		ShortUsage: "gplay testers get --package <name> --edit <id> --track <track>",
+		ShortUsage: "gplay testers get --package <name> [--edit <id>] --track <track>",
 		ShortHelp:  "Get testers for a track.",
 		FlagSet:    fs,
 		UsageFunc:  shared.DefaultUsageFunc,
 		Exec: func(ctx context.Context, args []string) error {
 			if err := shared.ValidateOutputFlags(*outputFlag, *pretty); err != nil {
 				return err
-			}
-			if strings.TrimSpace(*editID) == "" {
-				return fmt.Errorf("--edit is required")
 			}
 			if strings.TrimSpace(*track) == "" {
 				return fmt.Errorf("--track is required")
@@ -73,7 +70,12 @@ func GetCommand() *ffcli.Command {
 			}
 			ctx, cancel := shared.ContextWithTimeout(ctx, service.Cfg)
 			defer cancel()
-			resp, err := service.API.Edits.Testers.Get(pkg, *editID, *track).Context(ctx).Do()
+			edit, closeEdit, err := playclient.ReadOnlyEdit(ctx, service, pkg, *editID)
+			if err != nil {
+				return err
+			}
+			defer closeEdit()
+			resp, err := service.API.Edits.Testers.Get(pkg, edit, *track).Context(ctx).Do()
 			if err != nil {
 				return err
 			}

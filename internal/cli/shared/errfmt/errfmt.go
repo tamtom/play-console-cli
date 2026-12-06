@@ -27,6 +27,9 @@ type ClassifiedError struct {
 	Original error
 	Category Category
 	Hint     string
+	// Specific is true when Hint names the cause from the API message, not
+	// only from the status code.
+	Specific bool
 }
 
 func (c *ClassifiedError) Error() string {
@@ -41,6 +44,10 @@ func (c *ClassifiedError) Unwrap() error {
 func Classify(err error) *ClassifiedError {
 	if err == nil {
 		return nil
+	}
+
+	if hint, category, ok := SpecificHint(err); ok {
+		return &ClassifiedError{Original: err, Category: category, Hint: hint, Specific: true}
 	}
 
 	// Check for Google API errors (401, 403, 404).
@@ -134,11 +141,18 @@ func FormatStderr(err error) string {
 
 	var sb strings.Builder
 	sb.WriteString("Error: ")
-	sb.WriteString(classified.Original.Error())
+	message := classified.Original.Error()
+	sb.WriteString(message)
 
-	if classified.Hint != "" {
+	// A wrapped error can already carry a hint. Do not stack a generic hint
+	// on it. Add a specific hint only when the message does not have it.
+	hint := classified.Hint
+	if strings.Contains(message, "\n\nHint: ") && (!classified.Specific || strings.Contains(message, hint)) {
+		hint = ""
+	}
+	if hint != "" {
 		sb.WriteString("\n\nHint: ")
-		sb.WriteString(classified.Hint)
+		sb.WriteString(hint)
 	}
 
 	return sb.String()

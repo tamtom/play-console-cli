@@ -67,7 +67,9 @@ developer account with various permission levels.`,
 func ListCommand() *ffcli.Command {
 	fs := flag.NewFlagSet("users list", flag.ExitOnError)
 	developerID := fs.String("developer", "", "Developer ID (from Play Console URL)")
-	pageSize := fs.Int("page-size", 100, "Page size")
+	// Play rejects any other page size: "Pagination is not currently
+	// available. The page_size parameter must be set to -1."
+	pageSize := fs.Int("page-size", -1, "Page size (Play accepts only -1, which returns all users)")
 	paginate := fs.Bool("paginate", false, "Fetch all pages")
 	outputFlag := fs.String("output", "json", "Output format: json (default), table, markdown")
 	pretty := fs.Bool("pretty", false, "Pretty-print JSON output")

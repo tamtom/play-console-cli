@@ -27,6 +27,7 @@ func endpointHandlers() map[string]func(s *Server, w http.ResponseWriter, r *htt
 		"androidpublisher.edits.bundles.upload":  bundlesUpload,
 		"androidpublisher.reviews.list":          reviewsList,
 		"androidpublisher.inappproducts.list":    inappproductsList,
+		"androidpublisher.users.list":            usersList,
 	}
 }
 
@@ -304,4 +305,17 @@ func inappproductsList(_ *Server, w http.ResponseWriter, _ *http.Request, params
 		"kind":         "androidpublisher#inappproductsListResponse",
 		"inappproduct": []any{},
 	})
+}
+
+// usersList copies the live API: Play rejects any page_size except -1
+// ("Pagination is not currently available").
+func usersList(_ *Server, w http.ResponseWriter, r *http.Request, _ map[string]string) {
+	if r.URL.Query().Get("pageSize") != "-1" {
+		writeError(w, http.StatusBadRequest, "INVALID_ARGUMENT",
+			"Pagination is not currently available. The page_size parameter must be set to -1.")
+		return
+	}
+	writeJSON(w, map[string]any{"users": []any{
+		map[string]any{"name": "developers/123/users/dev@example.com", "email": "dev@example.com"},
+	}})
 }

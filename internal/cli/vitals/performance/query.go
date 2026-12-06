@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"google.golang.org/api/playdeveloperreporting/v1beta1"
 
 	"github.com/tamtom/play-console-cli/internal/cli/shared"
 	"github.com/tamtom/play-console-cli/internal/reportingclient"
+	"github.com/tamtom/play-console-cli/internal/vitalswindow"
 )
 
 const defaultMetricQueryPageSize int64 = 1000
@@ -135,7 +135,7 @@ func executeBatteryQuery(ctx context.Context, packageName, metricType string, op
 }
 
 func querySlowStartRate(ctx context.Context, service *reportingclient.Service, pkg string, opts queryOptions) (interface{}, error) {
-	timelineSpec, err := buildDailyTimelineSpec(opts.from, opts.to)
+	timelineSpec, err := dailyTimeline(ctx, service, pkg, "slowStartRateMetricSet", opts)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +182,7 @@ func querySlowStartRate(ctx context.Context, service *reportingclient.Service, p
 }
 
 func querySlowRenderingRate(ctx context.Context, service *reportingclient.Service, pkg string, opts queryOptions) (interface{}, error) {
-	timelineSpec, err := buildDailyTimelineSpec(opts.from, opts.to)
+	timelineSpec, err := dailyTimeline(ctx, service, pkg, "slowRenderingRateMetricSet", opts)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +229,7 @@ func querySlowRenderingRate(ctx context.Context, service *reportingclient.Servic
 }
 
 func queryExcessiveWakeupRate(ctx context.Context, service *reportingclient.Service, pkg string, opts queryOptions) (interface{}, error) {
-	timelineSpec, err := buildDailyTimelineSpec(opts.from, opts.to)
+	timelineSpec, err := dailyTimeline(ctx, service, pkg, "excessiveWakeupRateMetricSet", opts)
 	if err != nil {
 		return nil, err
 	}
@@ -276,7 +276,7 @@ func queryExcessiveWakeupRate(ctx context.Context, service *reportingclient.Serv
 }
 
 func queryStuckBackgroundWakelockRate(ctx context.Context, service *reportingclient.Service, pkg string, opts queryOptions) (interface{}, error) {
-	timelineSpec, err := buildDailyTimelineSpec(opts.from, opts.to)
+	timelineSpec, err := dailyTimeline(ctx, service, pkg, "stuckBackgroundWakelockRateMetricSet", opts)
 	if err != nil {
 		return nil, err
 	}
@@ -322,52 +322,17 @@ func queryStuckBackgroundWakelockRate(ctx context.Context, service *reportingcli
 	return rows, nil
 }
 
-func buildDailyTimelineSpec(from, to string) (*playdeveloperreporting.GooglePlayDeveloperReportingV1beta1TimelineSpec, error) {
-	startTime, startDate, err := parseDateFlag("--from", from)
+// dailyTimeline builds the DAILY timeline from the freshness of the metric
+// set. Play requires a timelineSpec and rejects an end after the freshness.
+func dailyTimeline(ctx context.Context, service *reportingclient.Service, pkg, set string, opts queryOptions) (*playdeveloperreporting.GooglePlayDeveloperReportingV1beta1TimelineSpec, error) {
+	spec, warnings, err := vitalswindow.ForMetricSet(ctx, service.API.Vitals, pkg, set, opts.from, opts.to)
 	if err != nil {
 		return nil, err
 	}
-	endTime, endDate, err := parseDateFlag("--to", to)
-	if err != nil {
-		return nil, err
+	for _, warning := range warnings {
+		fmt.Fprintf(shared.Stderr(ctx), "Warning: %s\n", warning)
 	}
-	if !startDate.IsZero() && !endDate.IsZero() && startDate.After(endDate) {
-		return nil, fmt.Errorf("--from must be on or before --to")
-	}
-	if startTime == nil && endTime == nil {
-		return nil, nil
-	}
-	if endTime != nil {
-		// Play Developer Reporting treats endTime as exclusive; advance by one day
-		// so a user-supplied --to date behaves as an inclusive upper bound.
-		endExclusive := endDate.AddDate(0, 0, 1)
-		endTime = &playdeveloperreporting.GoogleTypeDateTime{
-			Year:  int64(endExclusive.Year()),
-			Month: int64(endExclusive.Month()),
-			Day:   int64(endExclusive.Day()),
-		}
-	}
-	return &playdeveloperreporting.GooglePlayDeveloperReportingV1beta1TimelineSpec{
-		AggregationPeriod: "DAILY",
-		StartTime:         startTime,
-		EndTime:           endTime,
-	}, nil
-}
-
-func parseDateFlag(flagName, value string) (*playdeveloperreporting.GoogleTypeDateTime, time.Time, error) {
-	trimmed := strings.TrimSpace(value)
-	if trimmed == "" {
-		return nil, time.Time{}, nil
-	}
-	parsed, err := time.Parse("2006-01-02", trimmed)
-	if err != nil {
-		return nil, time.Time{}, fmt.Errorf("invalid %s date %q: expected YYYY-MM-DD", flagName, value)
-	}
-	return &playdeveloperreporting.GoogleTypeDateTime{
-		Year:  int64(parsed.Year()),
-		Month: int64(parsed.Month()),
-		Day:   int64(parsed.Day()),
-	}, parsed, nil
+	return spec, nil
 }
 
 func buildDimensions(dimension string) []string {

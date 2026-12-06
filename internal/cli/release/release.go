@@ -69,6 +69,12 @@ Example:
 		FlagSet:   fs,
 		UsageFunc: shared.DefaultUsageFunc,
 		Exec: func(ctx context.Context, args []string) error {
+			if len(args) > 0 {
+				// Go stops flag parsing at the first positional argument, so
+				// the flags after it were not read either.
+				return shared.UsageError(fmt.Sprintf("gplay release has no subcommands and takes no positional arguments (got %q). "+
+					"For the state of the releases on each track, run `gplay status --package <name>`.", args[0]))
+			}
 			if err := shared.ValidateOutputFlags(*outputFlag, *pretty); err != nil {
 				return err
 			}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/tamtom/play-console-cli/internal/cli/shared"
 	"github.com/tamtom/play-console-cli/internal/reportingclient"
+	"github.com/tamtom/play-console-cli/internal/vitalswindow"
 )
 
 const defaultCrashQueryPageSize int64 = 1000
@@ -43,8 +44,8 @@ var (
 func CrashesQueryCommand() *ffcli.Command {
 	fs := flag.NewFlagSet("crashes query", flag.ExitOnError)
 	packageName := fs.String("package", "", "Package name (applicationId)")
-	from := fs.String("from", "", "Start date (ISO 8601, e.g. 2025-01-01)")
-	to := fs.String("to", "", "End date (ISO 8601, e.g. 2025-01-31)")
+	from := fs.String("from", "", "Start date (YYYY-MM-DD, inclusive; default: 30 days before the end)")
+	to := fs.String("to", "", "End date (YYYY-MM-DD, inclusive; default: the latest day with data)")
 	dimension := fs.String("dimension", "", "Dimension to group by (versionCode, deviceModel, etc.)")
 	metricType := fs.String("type", "crash", "Metric type: crash (default) or anr")
 	outputFlag := fs.String("output", "json", "Output format: json (default), table, markdown")
@@ -60,6 +61,9 @@ func CrashesQueryCommand() *ffcli.Command {
 Use --type to select between crash rate and ANR rate metrics.
 Use --dimension to group results by versionCode, deviceModel, etc.
 Date range can be specified with --from and --to in ISO 8601 format.
+Both dates are inclusive. Without --to, the range ends at the latest day
+with data. Without --from, the range starts 30 days before the end. A --to
+after the latest day with data is clamped, with a warning on stderr.
 
 Note: This command uses the Play Developer Reporting API, which is
 separate from the Android Publisher API used by other commands.`,
@@ -129,7 +133,7 @@ type crashQueryOptions struct {
 }
 
 func queryCrashRate(ctx context.Context, service *reportingclient.Service, pkg string, opts crashQueryOptions) (interface{}, error) {
-	timelineSpec, err := buildCrashTimelineSpec(opts.from, opts.to)
+	timelineSpec, err := crashTimeline(ctx, service, pkg, "crashRateMetricSet", opts)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +180,7 @@ func queryCrashRate(ctx context.Context, service *reportingclient.Service, pkg s
 }
 
 func queryANRRate(ctx context.Context, service *reportingclient.Service, pkg string, opts crashQueryOptions) (interface{}, error) {
-	timelineSpec, err := buildCrashTimelineSpec(opts.from, opts.to)
+	timelineSpec, err := crashTimeline(ctx, service, pkg, "anrRateMetricSet", opts)
 	if err != nil {
 		return nil, err
 	}
@@ -222,50 +226,17 @@ func queryANRRate(ctx context.Context, service *reportingclient.Service, pkg str
 	return rows, nil
 }
 
-func buildCrashTimelineSpec(from, to string) (*playdeveloperreporting.GooglePlayDeveloperReportingV1beta1TimelineSpec, error) {
-	startTime, startDate, err := parseCrashDateFlag("--from", from)
+// crashTimeline builds the DAILY timeline from the freshness of the metric
+// set. Play requires a timelineSpec and rejects an end after the freshness.
+func crashTimeline(ctx context.Context, service *reportingclient.Service, pkg, set string, opts crashQueryOptions) (*playdeveloperreporting.GooglePlayDeveloperReportingV1beta1TimelineSpec, error) {
+	spec, warnings, err := vitalswindow.ForMetricSet(ctx, service.API.Vitals, pkg, set, opts.from, opts.to)
 	if err != nil {
 		return nil, err
 	}
-	endTime, endDate, err := parseCrashDateFlag("--to", to)
-	if err != nil {
-		return nil, err
+	for _, warning := range warnings {
+		fmt.Fprintf(shared.Stderr(ctx), "Warning: %s\n", warning)
 	}
-	if !startDate.IsZero() && !endDate.IsZero() && startDate.After(endDate) {
-		return nil, fmt.Errorf("--from must be on or before --to")
-	}
-	if startTime == nil && endTime == nil {
-		return nil, nil
-	}
-	if endTime != nil {
-		endExclusive := endDate.AddDate(0, 0, 1)
-		endTime = &playdeveloperreporting.GoogleTypeDateTime{
-			Year:  int64(endExclusive.Year()),
-			Month: int64(endExclusive.Month()),
-			Day:   int64(endExclusive.Day()),
-		}
-	}
-	return &playdeveloperreporting.GooglePlayDeveloperReportingV1beta1TimelineSpec{
-		AggregationPeriod: "DAILY",
-		StartTime:         startTime,
-		EndTime:           endTime,
-	}, nil
-}
-
-func parseCrashDateFlag(flagName, value string) (*playdeveloperreporting.GoogleTypeDateTime, time.Time, error) {
-	trimmed := strings.TrimSpace(value)
-	if trimmed == "" {
-		return nil, time.Time{}, nil
-	}
-	parsed, err := time.Parse("2006-01-02", trimmed)
-	if err != nil {
-		return nil, time.Time{}, fmt.Errorf("invalid %s date %q: expected YYYY-MM-DD", flagName, value)
-	}
-	return &playdeveloperreporting.GoogleTypeDateTime{
-		Year:  int64(parsed.Year()),
-		Month: int64(parsed.Month()),
-		Day:   int64(parsed.Day()),
-	}, parsed, nil
+	return spec, nil
 }
 
 func buildCrashDimensions(dimension string) []string {

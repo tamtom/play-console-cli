@@ -41,8 +41,9 @@ var supportedScreenshotTypes = map[string]struct{}{
 var singleImageTypes = map[string]string{
 	"featureGraphic.png": "featureGraphic",
 	"icon.png":           "icon",
-	"promoGraphic.png":   "promoGraphic",
-	"tvBanner.png":       "tvBanner",
+	// promoGraphic is not an AppImageType in the Android Publisher API any
+	// more. Play rejects it with 400, so a local promoGraphic.png is skipped.
+	"tvBanner.png": "tvBanner",
 }
 
 var imageTypeOrder = []string{
@@ -53,7 +54,6 @@ var imageTypeOrder = []string{
 	"wearScreenshots",
 	"featureGraphic",
 	"icon",
-	"promoGraphic",
 	"tvBanner",
 }
 
@@ -149,7 +149,6 @@ Local directory layout:
     wearScreenshots/
     featureGraphic.png
     icon.png
-    promoGraphic.png
     tvBanner.png
 
 The plan is based on SHA-256 hashes and does not mutate remote state.`,

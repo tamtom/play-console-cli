@@ -206,3 +206,22 @@ func TestExecute_RejectsEmptyArtifactBeforeServiceCreation(t *testing.T) {
 		t.Fatal("service was created before rejecting empty release artifact")
 	}
 }
+
+func TestReleaseCommand_RejectsPositionalArguments(t *testing.T) {
+	cmd := ReleaseCommand()
+	// "gplay release status --package p": Go stops flag parsing at "status",
+	// so the flags after it are positional too.
+	if err := cmd.FlagSet.Parse([]string{"status", "--package", "com.example.app"}); err != nil {
+		t.Fatal(err)
+	}
+	err := cmd.Exec(context.Background(), cmd.FlagSet.Args())
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if strings.Contains(err.Error(), "--bundle") || !strings.Contains(err.Error(), `"status"`) {
+		t.Fatalf("error must name the unexpected argument, got: %v", err)
+	}
+	if !strings.Contains(err.Error(), "gplay status") {
+		t.Fatalf("error must point to gplay status, got: %v", err)
+	}
+}

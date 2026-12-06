@@ -88,7 +88,16 @@ func compileRoute(id, method, path string) route {
 	var params []string
 	escaped := regexp.QuoteMeta(path)
 	// QuoteMeta escapes { and } as \{ and \}.
-	rx := regexp.MustCompile(`\\\{([a-zA-Z]+)\\\}`).ReplaceAllStringFunc(escaped, func(m string) string {
+	// A reserved expansion such as {+parent} can hold slashes
+	// ("developers/123"). It matches more than one path segment only when a
+	// literal suffix follows it ("/users"), so a bare "/{+name}" route does
+	// not catch every unknown path.
+	rx := regexp.MustCompile(`\\\{\\\+([a-zA-Z]+)\\\}(/[a-zA-Z]+)`).ReplaceAllStringFunc(escaped, func(m string) string {
+		name, suffix, _ := strings.Cut(strings.ReplaceAll(m, `\`, ""), "}")
+		params = append(params, strings.TrimPrefix(name, "{+"))
+		return `(.+?)` + regexp.QuoteMeta(suffix)
+	})
+	rx = regexp.MustCompile(`\\\{([a-zA-Z]+)\\\}`).ReplaceAllStringFunc(rx, func(m string) string {
 		params = append(params, paramPattern.FindStringSubmatch(strings.ReplaceAll(m, `\`, ""))[1])
 		return `([^/:]+)`
 	})
