@@ -2184,12 +2184,12 @@ gplay tracks <subcommand> [flags]
 List tracks in an edit.
 
 ```
-gplay tracks list --package <name> [--edit <id>]
+gplay tracks list --package <name> --edit <id>
 ```
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--edit` | Edit ID (optional: without it, a temporary edit is opened, read, and deleted) | `` |
+| `--edit` | Edit ID | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--pretty` | Pretty-print JSON output | `false` |
@@ -2201,12 +2201,12 @@ gplay tracks list --package <name> [--edit <id>]
 Get a track in an edit.
 
 ```
-gplay tracks get --package <name> [--edit <id>] --track <name>
+gplay tracks get --package <name> --edit <id> --track <name>
 ```
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--edit` | Edit ID (optional: without it, a temporary edit is opened, read, and deleted) | `` |
+| `--edit` | Edit ID | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--pretty` | Pretty-print JSON output | `false` |
@@ -2486,12 +2486,12 @@ Listings are scoped to an edit. Create an edit first with gplay edits create.
 List listings in an edit.
 
 ```
-gplay listings list --package <name> [--edit <id>]
+gplay listings list --package <name> --edit <id>
 ```
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--edit` | Edit ID (optional: without it, a temporary edit is opened, read, and deleted) | `` |
+| `--edit` | Edit ID | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--pretty` | Pretty-print JSON output | `false` |
@@ -2503,12 +2503,12 @@ gplay listings list --package <name> [--edit <id>]
 Get a listing.
 
 ```
-gplay listings get --package <name> [--edit <id>] --locale <lang>
+gplay listings get --package <name> --edit <id> --locale <lang>
 ```
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--edit` | Edit ID (optional: without it, a temporary edit is opened, read, and deleted) | `` |
+| `--edit` | Edit ID | `` |
 | `--locale` | Locale (e.g. en-US) | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
@@ -3120,12 +3120,12 @@ gplay details <subcommand> [flags]
 Get app details for an edit.
 
 ```
-gplay details get --package <name> [--edit <id>]
+gplay details get --package <name> --edit <id>
 ```
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--edit` | Edit ID (optional: without it, a temporary edit is opened, read, and deleted) | `` |
+| `--edit` | Edit ID | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--pretty` | Pretty-print JSON output | `false` |
@@ -3222,12 +3222,12 @@ gplay testers <subcommand> [flags]
 Get testers for a track.
 
 ```
-gplay testers get --package <name> [--edit <id>] --track <track>
+gplay testers get --package <name> --edit <id> --track <track>
 ```
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--edit` | Edit ID (optional: without it, a temporary edit is opened, read, and deleted) | `` |
+| `--edit` | Edit ID | `` |
 | `--output` | Output format: json (default), table, markdown | `json` |
 | `--package` | Package name (applicationId) | `` |
 | `--pretty` | Pretty-print JSON output | `false` |

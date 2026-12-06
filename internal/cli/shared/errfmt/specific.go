@@ -30,7 +30,7 @@ var specificHints = []specificHint{
 	{
 		contains: []string{"This Edit has been deleted", "This edit has expired", "has already been successfully committed"},
 		category: CategoryConflict,
-		hint:     "The edit is closed. Create a new edit with `gplay edits create`, then apply the changes again. Play closes an edit when it expires, when you commit it, or when another edit for the app is committed.",
+		hint:     "The edit is closed. Create a new edit with `gplay edits create`, then apply the changes again. Play closes an edit when it expires, when you commit it, or when a new edit is created for the same app.",
 	},
 	{
 		contains: []string{"changesNotSentForReview must not be set"},

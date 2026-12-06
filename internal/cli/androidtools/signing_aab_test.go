@@ -96,3 +96,18 @@ func TestVerifySignatureAcceptsSelfSignedUploadKey(t *testing.T) {
 		t.Fatalf("signer sha256 = %q", result.SignerSHA256)
 	}
 }
+
+func TestVerifySignatureForcesEnglishJavaOutput(t *testing.T) {
+	ctx, artifact, requests := aabSigningFixture(t, selfSignedJarsignerOutput)
+	if _, err := verifySignature(ctx, artifact); err != nil {
+		t.Fatal(err)
+	}
+	if len(*requests) != 2 {
+		t.Fatalf("want jarsigner and keytool, got %d requests", len(*requests))
+	}
+	for _, request := range *requests {
+		if !slices.Contains(request.Args, "-J-Duser.language=en") || !slices.Contains(request.Args, "-J-Duser.country=US") {
+			t.Fatalf("%s must run with an English locale, args = %v", request.Executable, request.Args)
+		}
+	}
+}

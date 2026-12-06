@@ -99,6 +99,20 @@ func TestTestersGetCommand_Name(t *testing.T) {
 	}
 }
 
+func TestTestersGetCommand_MissingEdit(t *testing.T) {
+	cmd := GetCommand()
+	if err := cmd.FlagSet.Parse([]string{"--track", "internal"}); err != nil {
+		t.Fatal(err)
+	}
+	err := cmd.Exec(context.Background(), nil)
+	if err == nil {
+		t.Fatal("expected error for missing --edit")
+	}
+	if !strings.Contains(err.Error(), "--edit") {
+		t.Errorf("error should mention --edit, got: %s", err.Error())
+	}
+}
+
 func TestTestersGetCommand_MissingTrack(t *testing.T) {
 	cmd := GetCommand()
 	if err := cmd.FlagSet.Parse([]string{"--edit", "abc123"}); err != nil {
@@ -110,6 +124,20 @@ func TestTestersGetCommand_MissingTrack(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "--track") {
 		t.Errorf("error should mention --track, got: %s", err.Error())
+	}
+}
+
+func TestTestersGetCommand_WhitespaceEdit(t *testing.T) {
+	cmd := GetCommand()
+	if err := cmd.FlagSet.Parse([]string{"--edit", "   ", "--track", "internal"}); err != nil {
+		t.Fatal(err)
+	}
+	err := cmd.Exec(context.Background(), nil)
+	if err == nil {
+		t.Fatal("expected error for whitespace-only --edit")
+	}
+	if !strings.Contains(err.Error(), "--edit") {
+		t.Errorf("error should mention --edit, got: %s", err.Error())
 	}
 }
 

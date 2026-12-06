@@ -87,7 +87,7 @@ func verifySignature(ctx context.Context, path string) (signingResult, error) {
 		// Do not use -strict. Upload keys are self-signed, and -strict makes
 		// a self-signed chain an error (exit 4) for every valid upload.
 		toolName = "jarsigner"
-		args = []string{"-verify", artifact.Path}
+		args = append(englishJavaOutput(), "-verify", artifact.Path)
 	default:
 		return signingResult{}, fmt.Errorf("--file must end in .aab or .apk")
 	}
@@ -122,6 +122,13 @@ func verifySignature(ctx context.Context, path string) (signingResult, error) {
 	return result, nil
 }
 
+// englishJavaOutput forces English output, because the checks read the
+// text. A localized JDK prints "JAR verifiziert." and "Eigentümer:".
+// A later -J option overrides JAVA_TOOL_OPTIONS.
+func englishJavaOutput() []string {
+	return []string{"-J-Duser.language=en", "-J-Duser.country=US"}
+}
+
 func checkJarsignerOutput(output string) error {
 	switch {
 	case strings.Contains(output, "jar is unsigned"):
@@ -145,7 +152,7 @@ func jarSigner(ctx context.Context, path string) (owner, sha256 string) {
 	execCtx, cancel := shared.ContextWithTimeout(ctx, nil)
 	defer cancel()
 	err = localexec.RunnerFrom(ctx).Run(execCtx, localexec.Request{
-		Executable: tool, Args: []string{"-printcert", "-jarfile", path}, Stdout: &stdout, Stderr: &stderr,
+		Executable: tool, Args: append(englishJavaOutput(), "-printcert", "-jarfile", path), Stdout: &stdout, Stderr: &stderr,
 	})
 	if err != nil {
 		return "", ""

@@ -37,13 +37,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Before, the hint for a 403 always said that the service account has no
   permission.
 
-### Changed
-
-- `gplay tracks list`, `tracks get`, `listings list`, `listings get`,
-  `details get`, and `testers get` no longer need `--edit`. Without it, the
-  command opens a temporary edit, reads, and deletes the edit. With
-  `--dry-run`, `--edit` is still necessary.
-
 ## [1.0.2] - 2026-10-22
 
 ### Security

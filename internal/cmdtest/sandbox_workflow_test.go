@@ -139,25 +139,3 @@ func TestSandboxWorkflow_UsersListSendsTheOnlyPageSizePlayAccepts(t *testing.T) 
 		}
 	}
 }
-
-func TestSandboxWorkflow_ReadCommandsOpenATemporaryEditWithoutEdit(t *testing.T) {
-	cmdtest.Build(t)
-	startSandbox(t)
-	pkg := sandbox.Package
-
-	tracks := sandboxJSON(t, "tracks", "list", "--package", pkg)
-	raw, _ := json.Marshal(tracks)
-	if !strings.Contains(string(raw), "production") {
-		t.Fatalf("tracks list without --edit: %s", raw)
-	}
-	track := sandboxJSON(t, "tracks", "get", "--package", pkg, "--track", "internal")
-	if track["track"] != "internal" {
-		t.Fatalf("tracks get without --edit: %v", track)
-	}
-	sandboxJSON(t, "listings", "list", "--package", pkg)
-
-	r := cmdtest.Run(t, "--dry-run", "tracks", "list", "--package", pkg)
-	if r.ExitCode == 0 || !strings.Contains(r.Stderr, "--edit is required with --dry-run") {
-		t.Fatalf("dry-run without --edit must fail clearly: exit %d\nstderr: %s", r.ExitCode, r.Stderr)
-	}
-}
